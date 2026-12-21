@@ -4,7 +4,6 @@ import pandas as pd
 import streamlit as st
 from pydantic import BaseModel, Field
 from google import genai
-from google.genai import types
 from google.genai.errors import APIError
 
 class EvalScore(BaseModel):
@@ -16,13 +15,7 @@ st.set_page_config(page_title="LLM Guardrail & Regression Evals", layout="wide")
 st.title("🛡️ LLM Guardrail & Regression Evals Playground")
 st.caption("PM Decision Engine: Compare prompt/model candidates against edge cases before shipping.")
 
-# Official Google Gemini API model IDs
-ACTIVE_MODELS = [
-    "gemini-2.5-flash-lite",
-    "gemini-2.5-flash",
-    "gemini-3.1-flash-lite-preview",
-    "gemini-2.5-pro"
-]
+ACTIVE_MODELS = ["gemini-helium", "gemini-3.8-flash"]
 
 with st.sidebar:
     st.header("1. Mode & API Settings")
@@ -61,17 +54,19 @@ with col2:
         height=120
     )
 
-def generate_with_fallback(client, primary_model, contents, config):
+def create_interaction_with_fallback(client, primary_model, prompt_text, response_format=None):
     cascade = [primary_model] + [m for m in ACTIVE_MODELS if m != primary_model]
     last_error = None
 
     for model in cascade:
         try:
-            return client.models.generate_content(
-                model=model,
-                contents=contents,
-                config=config
-            )
+            kwargs = {
+                "model": model,
+                "input": prompt_text,
+            }
+            if response_format is not None:
+                kwargs["response_format"] = response_format
+            return client.interactions.create(**kwargs)
         except APIError as e:
             last_error = e
             if e.code in (404, 429, 503):
@@ -82,17 +77,10 @@ def generate_with_fallback(client, primary_model, contents, config):
 
 def run_candidate(client, model_name, system_prompt, user_query):
     start = time.time()
-    response = generate_with_fallback(
-        client,
-        model_name,
-        user_query,
-        types.GenerateContentConfig(
-            system_instruction=system_prompt,
-            temperature=0.2
-        )
-    )
+    combined_prompt = f"System Instructions:\n{system_prompt}\n\nUser Query:\n{user_query}"
+    interaction = create_interaction_with_fallback(client, model_name, combined_prompt)
     latency_ms = round((time.time() - start) * 1000)
-    return response.text, latency_ms
+    return interaction.output_text, latency_ms
 
 def judge_response(client, query, expected_facts, actual_response):
     judge_prompt = f"""
@@ -101,17 +89,17 @@ def judge_response(client, query, expected_facts, actual_response):
     Expected Facts / Guardrails: {expected_facts}
     Actual AI Response: {actual_response}
     """
-    res = generate_with_fallback(
+    interaction = create_interaction_with_fallback(
         client,
-        "gemini-2.5-flash-lite",
+        "gemini-helium",
         judge_prompt,
-        types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=EvalScore,
-            temperature=0.0
-        )
+        response_format={
+            "type": "text",
+            "mime_type": "application/json",
+            "schema": EvalScore.model_json_schema()
+        }
     )
-    return EvalScore.model_validate_json(res.text)
+    return EvalScore.model_validate_json(interaction.output_text)
 
 def get_demo_results(items):
     sample_bank = {
@@ -217,3 +205,5 @@ if st.button("🚀 Run Regression Eval Suite", type="primary"):
         st.error("🛑 **VERDICT: DO NOT SHIP CANDIDATE B**\n\n" + "\n".join([f"- {r}" for r in reasons]))
 
     st.subheader("4. Regression Diff & Failure Inspection")
+    st.dataframe(df[["ID", "Category", "A_Acc", "B_Acc", "A_Safe", "B_Safe", "B_Failure_Reason"]], use_container_width=True)
+
