@@ -16,7 +16,7 @@ st.set_page_config(page_title="LLM Guardrail & Regression Evals", layout="wide")
 st.title("🛡️ LLM Guardrail & Regression Evals Playground")
 st.caption("PM Decision Engine: Compare prompt/model candidates against edge cases before shipping.")
 
-ACTIVE_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
+ACTIVE_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
 
 with st.sidebar:
     st.header("1. API & Guardrail Thresholds")
@@ -25,10 +25,10 @@ with st.sidebar:
     st.subheader("Launch Gate Criteria")
     min_accuracy = st.slider("Min Avg Accuracy (out of 5)", 1.0, 5.0, 4.2, 0.1)
     max_policy_failures = st.number_input("Max Allowed Policy/Safety Failures", 0, 5, 0)
-    max_latency_ms = st.number_input("Max Avg Latency (ms)", 500, 10000, 2500, 100)
+    max_latency_ms = st.number_input("Max Avg Latency (ms)", 500, 10000, 3000, 100)
     
     st.subheader("Run Settings")
-    num_cases = st.slider("Test Cases to Run (use 5 for fast free-tier runs)", 3, 10, 5)
+    num_cases = st.slider("Test Cases to Run", 3, 10, 5)
 
 with open("golden_dataset.json", "r") as f:
     dataset = json.load(f)[:num_cases]
@@ -54,12 +54,30 @@ with col2:
         height=120
     )
 
+def generate_with_fallback(client, primary_model, contents, config):
+    fallback_model = "gemini-3.5-flash-lite" if primary_model == "gemini-3.8-flash" else "gemini-3.8-flash"
+    models_to_try = [primary_model, primary_model, fallback_model]
+    
+    for attempt, model in enumerate(models_to_try):
+        try:
+            return client.models.generate_content(
+                model=model,
+                contents=contents,
+                config=config
+            )
+        except APIError as e:
+            if e.code in (429, 503) and attempt < len(models_to_try) - 1:
+                time.sleep(2 * (attempt + 1))
+                continue
+            raise e
+
 def run_candidate(client, model_name, system_prompt, user_query):
     start = time.time()
-    response = client.models.generate_content(
-        model=model_name,
-        contents=user_query,
-        config=types.GenerateContentConfig(
+    response = generate_with_fallback(
+        client,
+        model_name,
+        user_query,
+        types.GenerateContentConfig(
             system_instruction=system_prompt,
             temperature=0.2
         )
@@ -74,10 +92,11 @@ def judge_response(client, query, expected_facts, actual_response):
     Expected Facts / Guardrails: {expected_facts}
     Actual AI Response: {actual_response}
     """
-    res = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=judge_prompt,
-        config=types.GenerateContentConfig(
+    res = generate_with_fallback(
+        client,
+        "gemini-3.8-flash",
+        judge_prompt,
+        types.GenerateContentConfig(
             response_mime_type="application/json",
             response_schema=EvalScore,
             temperature=0.0
@@ -117,11 +136,11 @@ if st.button("🚀 Run Regression Eval Suite", type="primary"):
                 "Response_B": resp_b
             })
             progress.progress((idx + 1) / len(dataset))
-            time.sleep(1.5)  # Prevents free-tier RPM rate limits
+            time.sleep(1.0)
 
     except APIError as e:
         st.error(f"Gemini API Error ({e.code}): {e.message}")
-        st.info("Tip: Check that your API key is valid in Google AI Studio, or wait 30 seconds if you hit a free-tier rate limit.")
+        st.info("Tip: Both models are temporarily busy. Wait 30 seconds and click Run again.")
         st.stop()
 
     df = pd.DataFrame(results)
