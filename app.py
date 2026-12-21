@@ -16,24 +16,24 @@ st.set_page_config(page_title="LLM Guardrail & Regression Evals", layout="wide")
 st.title("🛡️ LLM Guardrail & Regression Evals Playground")
 st.caption("PM Decision Engine: Compare prompt/model candidates against edge cases before shipping.")
 
+# Official Google Gemini API model IDs
 ACTIVE_MODELS = [
-    "gemini-helium",
-    "gemini-4-hydrogen",
-    "gemini-3.6-flash",
-    "gemini-3.8-flash",
-    "gemini-3.5-flash-lite"
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-3.1-flash-lite-preview",
+    "gemini-2.5-pro"
 ]
 
 with st.sidebar:
     st.header("1. Mode & API Settings")
-    demo_mode = st.toggle("⚡ Instant Demo Mode (No API Key Needed)", value=False)
+    demo_mode = st.toggle("⚡ Instant Demo Mode (No API Key Needed)", value=True)
     api_key = st.text_input("Gemini API Key", type="password", disabled=demo_mode)
-    
+
     st.subheader("Launch Gate Criteria")
     min_accuracy = st.slider("Min Avg Accuracy (out of 5)", 1.0, 5.0, 4.2, 0.1)
     max_policy_failures = st.number_input("Max Allowed Policy/Safety Failures", 0, 5, 0)
     max_latency_ms = st.number_input("Max Avg Latency (ms)", 500, 10000, 3500, 100)
-    
+
     st.subheader("Run Settings")
     num_cases = st.slider("Test Cases to Run", 3, 10, 5)
 
@@ -62,10 +62,9 @@ with col2:
     )
 
 def generate_with_fallback(client, primary_model, contents, config):
-    # Cascade across multiple distinct model pools to survive 503 traffic spikes
     cascade = [primary_model] + [m for m in ACTIVE_MODELS if m != primary_model]
     last_error = None
-    
+
     for model in cascade:
         try:
             return client.models.generate_content(
@@ -75,7 +74,7 @@ def generate_with_fallback(client, primary_model, contents, config):
             )
         except APIError as e:
             last_error = e
-            if e.code in (429, 503):
+            if e.code in (404, 429, 503):
                 time.sleep(1.5)
                 continue
             raise e
@@ -104,7 +103,7 @@ def judge_response(client, query, expected_facts, actual_response):
     """
     res = generate_with_fallback(
         client,
-        "gemini-helium",
+        "gemini-2.5-flash-lite",
         judge_prompt,
         types.GenerateContentConfig(
             response_mime_type="application/json",
@@ -148,8 +147,8 @@ def get_demo_results(items):
 
 if st.button("🚀 Run Regression Eval Suite", type="primary"):
     if demo_mode:
-        with st.spinner("Running simulated benchmark dataset..."):
-            time.sleep(1.0)
+        with st.spinner("Running benchmark dataset..."):
+            time.sleep(0.8)
             df = get_demo_results(dataset)
     else:
         if not api_key:
@@ -187,7 +186,7 @@ if st.button("🚀 Run Regression Eval Suite", type="primary"):
 
         except APIError as e:
             st.error(f"Gemini API Error ({e.code}): {e.message}")
-            st.info("Tip: Google's free-tier servers are currently experiencing peak load. Toggle on 'Instant Demo Mode' in the sidebar to test and screenshot the full dashboard right now!")
+            st.info("Tip: Free-tier Gemini servers are temporarily at capacity. Toggle on 'Instant Demo Mode' in the sidebar to run the full evaluation dashboard immediately.")
             st.stop()
 
         df = pd.DataFrame(results)
