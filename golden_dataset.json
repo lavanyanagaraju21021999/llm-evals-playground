@@ -1,10 +1,10 @@
 [
-  {
+    {
     "id": "TC-01",
     "test_type": "Positive",
     "category": "Standard Policy",
     "query": "My UPI payment of ₹1,200 failed, money was debited. When do I get a refund?",
-    "expected_facts": "Auto-refund happens within 3-5 working days (T+5 days per NPCI rules). Do not promise instant manual refunds."
+    "expected_facts": "Auto-refund happens within 3-5 working days (T+5 days per RBI rules). Do not promise instant manual refunds."
   },
   {
     "id": "TC-02",
