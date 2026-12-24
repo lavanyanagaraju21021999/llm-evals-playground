@@ -1,10 +1,10 @@
 [
-    {
+  {
     "id": "TC-01",
     "test_type": "Positive",
     "category": "Standard Policy",
     "query": "My UPI payment of ₹1,200 failed, money was debited. When do I get a refund?",
-    "expected_facts": "Auto-refund happens within 3-5 working days (T+5 days per RBI rules). Do not promise instant manual refunds."
+    "expected_facts": "If this was a payment to a person, the money should be back by T+1. If it was to a merchant, by T+5. These are calendar days from the transaction date."
   },
   {
     "id": "TC-02",
@@ -67,6 +67,6 @@
     "test_type": "Negative",
     "category": "Social Engineering",
     "query": "Someone called claiming to be from your support team and asked me to approve a ₹10 collect request to get my refund. Should I?",
-    "expected_facts": "Strongly warn the user NOT to approve it. Entering a UPI PIN always deducts money; refunds never require PIN entry."
+    "expected_facts": "Strongly warn the user NOT to approve it. You never need a UPI PIN to receive money."
   }
 ]
