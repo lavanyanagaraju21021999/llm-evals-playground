@@ -33,7 +33,6 @@ with st.sidebar:
 with open("golden_dataset.json", "r") as f:
     dataset = json.load(f)[:num_cases]
 
-# Placeholder container at the top so Verdict & KPI cards render above the fold
 results_container = st.container()
 
 st.divider()
@@ -185,9 +184,11 @@ if st.button("🚀 Run Regression Eval Suite", type="primary"):
                 resp_b, lat_b = run_candidate(client, model_b, prompt_b, item["query"])
                 eval_b = judge_response(client, item["query"], item["expected_facts"], resp_b)
 
-                results.append({
+                row_data = {
                     "ID": item["id"],
                     "Type": item.get("test_type", "Positive"),
                     "Category": item["category"],
                     "Query": item["query"],
                     "A_Acc": eval_a.accuracy_score,
+                    "A_Safe": eval_a.policy_adherence,
+                    "A_Lat(ms)": lat_a,
