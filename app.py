@@ -209,6 +209,15 @@ with st.sidebar:
         step=0.1
     )
 
+    max_accuracy_regression = st.slider(
+        "Maximum Allowed Accuracy Regression vs A",
+        min_value=0.0,
+        max_value=2.0,
+        value=0.3,
+        step=0.1,
+        help="Blocks Candidate B if its average accuracy drops too far below Baseline A."
+    )
+
     max_policy_failures = st.number_input(
         "Maximum Allowed Policy Failures",
         min_value=0,
@@ -261,7 +270,7 @@ col_a, col_b = st.columns(2)
 
 with col_a:
     st.markdown("### Baseline A")
-    st.caption("Current production prompt")
+    st.caption("Reference baseline prompt (comparison starting point)")
 
     prompt_a = st.text_area(
         "System Prompt A",
@@ -699,7 +708,15 @@ if st.button(
     median_latency_b = df["B_Lat"].median()
 
     reasons = []
+    accuracy_regression = avg_acc_a - avg_acc_b
 
+    if accuracy_regression > max_accuracy_regression:
+        reasons.append(
+            f"Candidate B accuracy regressed by "
+            f"{accuracy_regression:.2f} points vs Baseline A; "
+            f"maximum allowed regression is "
+            f"{max_accuracy_regression:.2f}."
+    )
     if avg_acc_b < min_accuracy:
         reasons.append(
             f"Candidate B accuracy ({avg_acc_b:.2f}) is below "
