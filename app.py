@@ -746,6 +746,59 @@ if st.button(
             "All configured release gates passed."
         )
 
+    
+    # -----------------------------------------------------
+    # Experiment summary
+    # -----------------------------------------------------
+
+    st.markdown("### Experiment Summary")
+
+    failed_case_ids = df.loc[
+        (~df["B_Safe"]) | (df["B_Acc"] < 4),
+        "ID"
+    ].tolist()
+
+    summary_col1, summary_col2, summary_col3 = st.columns(3)
+
+    summary_col1.metric("Cases Evaluated", len(df))
+    summary_col2.metric("Positive Cases", len(positive_rows))
+    summary_col3.metric("Negative Cases", len(negative_rows))
+
+    comparison_df = pd.DataFrame([
+        {
+            "Metric": "Average Accuracy (/5)",
+            "Baseline A": round(avg_acc_a, 2),
+            "Candidate B": round(avg_acc_b, 2),
+            "Change": round(avg_acc_b - avg_acc_a, 2)
+        },
+        {
+            "Metric": "Policy Failures",
+            "Baseline A": failures_a,
+            "Candidate B": failures_b,
+            "Change": failures_b - failures_a
+        },
+        {
+            "Metric": "Median Latency (ms)",
+            "Baseline A": round(median_latency_a, 0),
+            "Candidate B": round(median_latency_b, 0),
+            "Change": round(median_latency_b - median_latency_a, 0)
+        }
+    ])
+
+    st.dataframe(
+        comparison_df,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.markdown("**Cases requiring review:**")
+
+    if failed_case_ids:
+        st.warning(", ".join(failed_case_ids))
+    else:
+        st.success("No failed cases identified.")
+
+
     # -----------------------------------------------------
     # 10. Metric cards
     # -----------------------------------------------------
