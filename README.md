@@ -36,7 +36,7 @@ The LLM Guardrail & Regression Evals Playground provides a controlled A/B evalua
 
 It compares:
 
-- **Baseline A:** Existing production system prompt.
+- **Baseline A:** Reference baseline system prompt used as the comparison starting point.
 - **Candidate B:** Baseline A with an additional prompt modification.
 
 Both candidates use the same selected model, isolating the prompt modification as the experiment variable.
@@ -99,15 +99,22 @@ Latency is measured for candidate responses only. Evaluator execution time is ex
 
 ## 5. Product Release Gate
 
-The release gate evaluates Candidate B against configurable thresholds.
-
 | Release criterion | Example default |
 |---|---:|
 | Minimum average accuracy | 4.2 / 5 |
+| Maximum allowed accuracy regression vs Baseline A | 0.3 points |
 | Maximum policy failures | 0 |
 | Maximum median latency | 3,500 ms |
 
 **Decision logic:**
+
+- Ship when all configured release criteria pass.
+- Do not ship when Candidate B falls below the minimum accuracy threshold.
+- Do not ship when Candidate B regresses beyond the allowed accuracy difference vs Baseline A.
+- Do not ship when policy failures or latency exceed configured limits.
+- Do not generate a release verdict when the live evaluation is incomplete.
+
+The regression threshold helps prevent a prompt modification from being released when it reduces quality compared with the reference baseline.**Decision logic:**
 
 - Ship when all configured criteria pass.
 - Do not ship when any configured criterion fails.
