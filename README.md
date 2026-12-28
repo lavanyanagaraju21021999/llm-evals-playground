@@ -101,17 +101,13 @@ Latency is measured for candidate responses only. Evaluator execution time is ex
 
 **Decision logic:**
 
-- Ship when all configured release criteria pass.
-- Do not ship when Candidate B falls below the minimum accuracy threshold.
-- Do not ship when Candidate B regresses beyond the allowed accuracy difference vs Baseline A.
-- Do not ship when policy failures or latency exceed configured limits.
-- Do not generate a release verdict when the live evaluation is incomplete.
+- **Ship** when all configured release criteria pass.
+- **Do not ship** when Candidate B falls below the minimum accuracy threshold.
+- **Do not ship** when Candidate B regresses beyond the allowed accuracy difference vs Baseline A.
+- **Do not ship** when policy failures or latency exceed configured limits.
+- **No verdict** when the live evaluation is incomplete.
 
-The regression threshold helps prevent a prompt modification from being released when it reduces quality compared with the reference baseline.**Decision logic:**
-
-- Ship when all configured criteria pass.
-- Do not ship when any configured criterion fails.
-- Do not generate a release verdict when the live evaluation is incomplete.
+The regression threshold helps prevent a prompt modification from being released when it reduces quality compared with the reference baseline.
 
 This gives Product Managers a structured way to assess prompt changes instead of relying only on subjective response quality.
 
