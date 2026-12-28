@@ -3,15 +3,8 @@
 
 **An LLM evaluation and release-gate tool for Product Managers building AI-powered products.**
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-red?logo=streamlit)](https://llm-evals-playground-6yr3swgvwijuhabipxs3qf.streamlit.app/)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit)](https://streamlit.io/)
-
 **Live Demo:**  
 https://llm-evals-playground-6yr3swgvwijuhabipxs3qf.streamlit.app/
-
-**GitHub Repository:**  
-https://github.com/lavanyanagaraju21021999/llm-evals-playground
 
 ---
 
