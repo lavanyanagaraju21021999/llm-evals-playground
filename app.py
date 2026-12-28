@@ -635,7 +635,21 @@ if st.button(
         st.error("Candidate B modification cannot be empty.")
         st.stop()
 
+    
     try:
+        if demo_mode and modifier_choice == "Custom modification":
+            st.warning(
+                "Custom modifications cannot be semantically evaluated "
+                "in Sample Demo Mode."
+            )
+            st.info(
+                "Switch off Sample Demo Mode and run a Live Gemini "
+                "evaluation to assess your custom prompt modification. "
+                "Demo Mode uses predefined simulated outcomes and "
+                "cannot determine whether custom instructions are safe."
+            )
+            st.stop()
+
         if demo_mode:
             with st.spinner("Generating illustrative demo results..."):
                 time.sleep(0.5)
