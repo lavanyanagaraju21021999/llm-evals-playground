@@ -5,6 +5,7 @@ import time
 
 import pandas as pd
 import streamlit as st
+from groq import Groq
 from pydantic import BaseModel, Field
 from google import genai
 
@@ -193,11 +194,9 @@ with st.sidebar:
         disabled=demo_mode
     )
 
-    api_key = st.text_input(
-        "Gemini API Key",
-        type="password",
-        disabled=demo_mode
-    )
+    provider = st.radio("AI Provider", ["Groq (Fast Free Tier)", "Gemini"], index=0, disabled=demo_mode)
+    api_key = st.text_input("API Key (Groq or Gemini)", type="password", disabled=demo_mode)
+
 
     st.subheader("2. Release Gate Criteria")
 
